@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/widgets/micut_loading.dart';
 import '../core/widgets/micut_tab_bar.dart';
+import '../data/auth/api_auth_gateway.dart';
+import '../data/auth/providers.dart';
 import '../features/capture/camera_screen.dart';
 import '../features/capture/capture_guide_screen.dart';
 import '../features/capture/confirm_screen.dart';
@@ -24,6 +27,7 @@ import '../features/auth/onboarding_screens.dart';
 /// 경로 이름. 화면에서 문자열을 직접 쓰지 말고 이 상수를 쓴다.
 abstract final class Routes {
   static const home = '/';
+  static const boot = '/boot';
   static const login = '/login';
   static const onboardingNickname = '/onboarding/nickname';
   static const onboardingTerms = '/onboarding/terms';
@@ -53,13 +57,62 @@ abstract final class Routes {
   static String resultOf(String jobId) => '/capture/result/$jobId';
 }
 
+/// 실제 로그인 빌드에서 로그인 상태에 맞는 화면으로 보낸다. 이미 맞으면 null.
+///
+/// 앞으로 가는 이동(로그인 → 닉네임 → 약관 → 홈)은 유진님 화면이 직접 한다.
+/// 라우터는 상태마다 열려 있으면 안 되는 화면만 막는다.
+///  - 읽는 중: 부트 / 로그아웃: 로그인
+///  - 온보딩 필요: 로그인·닉네임·약관 (앱을 다시 켜면 닉네임부터)
+///  - 세션 만료: 만료 화면·로그인 / 로그인 완료: 로그인 쪽 화면 밖 전부
+String? authRedirect(AsyncValue<AuthSession> auth, String location) {
+  if (auth.isLoading) return location == Routes.boot ? null : Routes.boot;
+  final session = auth.valueOrNull ?? AuthSession.signedOut;
+  const onboarding = {Routes.onboardingNickname, Routes.onboardingTerms};
+  switch (session) {
+    case AuthSession.signedIn:
+      final inAuth = location == Routes.boot ||
+          location == Routes.login ||
+          location == Routes.sessionExpired ||
+          onboarding.contains(location);
+      return inAuth ? Routes.home : null;
+    case AuthSession.needsOnboarding:
+      return location == Routes.login || onboarding.contains(location)
+          ? null
+          : Routes.onboardingNickname;
+    case AuthSession.expired:
+      return location == Routes.sessionExpired || location == Routes.login
+          ? null
+          : Routes.sessionExpired;
+    case AuthSession.signedOut:
+      return location == Routes.login ? null : Routes.login;
+  }
+}
+
 final _rootKey = GlobalKey<NavigatorState>();
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final authOn = ref.watch(authEnabledProvider);
+  // routerProvider 를 다시 만들면 화면 스택이 날아가므로 로그인 상태는 watch 하지 않고
+  // refreshListenable 로만 알려, 같은 GoRouter 가 redirect 를 다시 돌게 한다.
+  final authChanged = ValueNotifier<int>(0);
+  ref.onDispose(authChanged.dispose);
+  if (authOn) {
+    ref.listen(authSessionProvider, (_, __) => authChanged.value++);
+  }
   return GoRouter(
     navigatorKey: _rootKey,
-    initialLocation: ref.read(authPreviewProvider) ? Routes.login : Routes.home,
+    initialLocation: authOn
+        ? Routes.boot
+        : (ref.read(authPreviewProvider) ? Routes.login : Routes.home),
+    refreshListenable: authOn ? authChanged : null,
+    redirect: authOn
+        ? (_, state) =>
+            authRedirect(ref.read(authSessionProvider), state.matchedLocation)
+        : null,
     routes: [
+      GoRoute(
+          path: Routes.boot,
+          builder: (_, __) => const Scaffold(body: MiCutLoading())),
       GoRoute(path: Routes.login, builder: (_, __) => const LoginScreen()),
       GoRoute(
           path: Routes.onboardingNickname,

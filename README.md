@@ -12,7 +12,12 @@ flutter run
 flutter run -d chrome -t lib/browser_preview.dart
 # 실제 서버 연결 (백엔드의 원본 + crop 계약 적용 필요)
 flutter run --dart-define=MICUT_REAL_API=true --dart-define=MICUT_API_URL=https://your-api.example
+# 실제 구글 로그인 APK (안드로이드). 구글 콘솔에 패키지 com.micut.micut + 빌드한 PC의 SHA-1 등록,
+# 로그인할 계정은 테스트 사용자로 등록돼 있어야 함
+flutter build apk --release --dart-define=API_BASE_URL=https://micut-backend.onrender.com --dart-define=AUTH_ENABLED=true
 ```
+
+실제 로그인 빌드는 앱을 켤 때 저장된 토큰을 서버(`/api/v1/me`)에 확인해 홈·닉네임·세션 만료·로그인 중 맞는 화면으로 시작합니다. 사진 접수·컬렉션 요청에는 `Authorization: Bearer` 가 붙고, 설정에 로그아웃이 생깁니다. 약관 문서 URL이 아직 없어 이 빌드에서는 URL 없이도 동의를 받습니다(전체보기만 꺼짐). 정식 배포 전에는 `MICUT_TERMS_URL`, `MICUT_PRIVACY_URL` 이 필요합니다.
 
 모바일 기본 실행은 FakeJobRepository를 사용합니다. 실제 서버는 `MICUT_REAL_API=true`로 선택합니다. 웹 진입점도 이 설정을 따르며, 설정을 생략하면 모의 결과를 사용합니다. 웹의 사진·메모는 세션 메모리에만 보관되므로 새로고침하면 초기화됩니다. 모의 결과는 실제 AI 합성이나 카드 획득을 의미하지 않습니다.
 

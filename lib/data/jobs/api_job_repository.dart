@@ -18,26 +18,34 @@ import 'job_repository.dart';
 /// 접수에는 `X-Device-Id` 헤더를 같이 보낸다. 그래야 얻은 카드가 이 기기의
 /// 컬렉션에 기록되고 `result.new_card_ids` 가 채워진다 (명세 v0.3 §2).
 class ApiJobRepository extends JobRepository {
-  ApiJobRepository({required this.baseUrl, this.deviceId, http.Client? client})
+  ApiJobRepository(
+      {required this.baseUrl, this.deviceId, this.authToken, http.Client? client})
       : _client = client ?? http.Client();
 
   final String baseUrl;
 
   /// 없으면 헤더를 보내지 않는다. 그 경우 카드는 정해지지만 컬렉션에 기록되지 않는다.
   final Future<String> Function()? deviceId;
+
+  /// 로그인했으면 `Authorization: Bearer` 로 보낸다. 서버가 결과를 계정에 붙인다.
+  final Future<String?> Function()? authToken;
   final http.Client _client;
 
   Uri _u(String path) => Uri.parse('$baseUrl$path');
 
   Future<Map<String, String>> _headers() async {
+    final headers = <String, String>{};
     final resolve = deviceId;
-    if (resolve == null) return const {};
-    try {
-      return {'X-Device-Id': await resolve()};
-    } catch (_) {
-      // 기기 ID를 못 읽어도 접수 자체는 막지 않는다. 컬렉션 기록만 빠진다.
-      return const {};
+    if (resolve != null) {
+      try {
+        headers['X-Device-Id'] = await resolve();
+      } catch (_) {
+        // 기기 ID를 못 읽어도 접수 자체는 막지 않는다. 컬렉션 기록만 빠진다.
+      }
     }
+    final token = await authToken?.call();
+    if (token != null) headers['Authorization'] = 'Bearer $token';
+    return headers;
   }
 
   @override

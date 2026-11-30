@@ -8,6 +8,7 @@ import '../../core/theme/typography.dart';
 import '../../core/widgets/brand_logo.dart';
 import '../../core/widgets/micut_button.dart';
 import 'auth_providers.dart';
+import '../../data/auth/api_auth_gateway.dart';
 import '../../core/theme/appearance.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -37,6 +38,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       } else {
         context.go(Routes.home);
       }
+    } on SignInCanceled {
+      // 구글 계정 선택 창을 닫은 것. 오류가 아니다.
+    } on GoogleSignInFailed catch (e) {
+      // 콘솔 설정·테스트 사용자 문제는 코드를 보여 줘야 원인을 찾을 수 있다.
+      if (mounted) setState(() => _error = '구글 로그인에 실패했어요. (${e.code})');
     } catch (_) {
       if (mounted) setState(() => _error = '네트워크 연결을 확인해 주세요.');
     } finally {

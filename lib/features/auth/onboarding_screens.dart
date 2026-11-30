@@ -11,6 +11,8 @@ import '../../core/widgets/micut_icon.dart';
 import '../../core/widgets/word_wrap_text.dart';
 import '../../core/widgets/miku_illustration.dart';
 import 'auth_providers.dart';
+import '../../data/auth/api_auth_gateway.dart';
+import '../../data/auth/providers.dart';
 import 'nickname_rules.dart';
 import 'onboarding_page.dart';
 import 'legal_preview_screen.dart';
@@ -179,6 +181,12 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
       }
       // Preview navigation is ephemeral: no account, token, or legal consent is saved.
       if (mounted) context.go(Routes.home);
+    } on NicknameTaken {
+      if (mounted) {
+        setState(() => _error = '이미 사용 중인 닉네임이에요. 뒤로 가서 바꿔 주세요.');
+      }
+    } on SessionExpired {
+      // 라우터가 세션 만료 화면으로 보낸다.
     } catch (_) {
       if (mounted) setState(() => _error = '네트워크 연결을 확인해 주세요.');
     } finally {
@@ -192,6 +200,9 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
     final connected = ref.watch(authGatewayProvider) != null;
     final legalReady = AuthLegalLinks.validUrl(AuthLegalLinks.terms) != null &&
         AuthLegalLinks.validUrl(AuthLegalLinks.privacy) != null;
+    // TODO(법무): 약관·개인정보 문서 URL 이 아직 없어 실제 로그인 빌드는 URL 없이도
+    // 동의를 받는다(전체보기만 꺼짐). 정식 배포 전 MICUT_TERMS_URL/MICUT_PRIVACY_URL 필수.
+    final docsOk = legalReady || ref.watch(authEnabledProvider);
     return PopScope(
         canPop: !_busy,
         child: OnboardingPage(
@@ -246,7 +257,7 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                       radius: Spacing.radius20,
                       onPressed: _terms &&
                               _privacy &&
-                              (preview || (connected && legalReady))
+                              (preview || (connected && docsOk))
                           ? _complete
                           : null),
                 ])));

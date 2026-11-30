@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../auth/providers.dart';
 import '../local/local_store.dart';
 import 'api_job_repository.dart';
 import 'fake_job_repository.dart';
@@ -28,5 +29,6 @@ final jobRepositoryProvider = Provider<JobRepository>((ref) {
   return ApiJobRepository(
     baseUrl: kApiBaseUrl,
     deviceId: ref.watch(localStoreProvider).deviceId,
+    authToken: ref.watch(authTokenProvider),
   );
 });

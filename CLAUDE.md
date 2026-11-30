@@ -4,7 +4,7 @@
 이 파일은 AI(Claude, Cursor 등)가 이 레포를 수정할 때 따라야 하는 규칙이다. 사람도 같은 규칙을 따른다.
 
 ## 프로젝트 한 줄 요약
-사용자가 사진을 찍으면 서버가 장면을 분석해 미쿠를 합성한 결과를 돌려주는 Flutter 앱. 로그인 없음. 갤러리/컬렉션은 기기 로컬 저장.
+사용자가 사진을 찍으면 서버가 장면을 분석해 미쿠를 합성한 결과를 돌려주는 Flutter 앱. 로그인은 기본 꺼짐: `AUTH_ENABLED=true` + `API_BASE_URL` 로 빌드하면 실제 구글 로그인(유진님 화면의 `AuthGateway` 를 `data/auth/` 의 `AuthSessionController`→`ApiAuthGateway` 가 구현, 시작 화면은 `router.dart` 의 `authRedirect`), `MICUT_AUTH_PREVIEW=true` 는 화면 미리보기만. 갤러리는 기기 로컬 저장.
 
 ## 기술 스택 (바꾸지 말 것)
 - Flutter (stable), Dart 3.4+
