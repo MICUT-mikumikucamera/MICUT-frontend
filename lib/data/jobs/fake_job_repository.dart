@@ -28,6 +28,10 @@ class FakeJobRepository extends JobRepository {
   final Duration processingDelay;
   final bool detectPeople;
 
+  /// 가짜 AI 가 남겨 두는 후보 수 = 결과 화면에서 포즈를 바꿀 수 있는 횟수.
+  /// 서버처럼 사진 하나당 시도 5번(attempt 5)을 넘지 않는다.
+  static const fakeCandidates = 3;
+
   static const examplePeople = PeopleDetection(
     status: 'ok',
     recommendedPersonId: 'p0',
@@ -108,6 +112,19 @@ class FakeJobRepository extends JobRepository {
   @override
   Future<Job> retry(String jobId) async {
     final job = await getJob(jobId);
+    if (job.status == JobStatus.done && job.retriesLeft > 0) {
+      // 다시 뽑기: 새 결과가 나올 때까지 이전 결과는 그대로 둔다 (서버와 같게).
+      final next = job.copyWith(
+        status: JobStatus.processing,
+        attempt: job.attempt + 1,
+        retriesLeft: job.retriesLeft - 1,
+        clearError: true,
+        updatedAt: DateTime.now(),
+      );
+      _jobs[jobId] = next;
+      _schedule(jobId, forceSuccess: true, alreadyProcessing: true);
+      return next;
+    }
     if (job.status != JobStatus.failed || job.error?.retryable != true) {
       throw StateError('job $jobId is not retryable');
     }
@@ -167,6 +184,11 @@ class FakeJobRepository extends JobRepository {
               tags: const [],
               cardIds: const [],
             ),
+            // 첫 결과면 후보를 남긴다. 다시 뽑은 결과는 retry 에서 이미 하나 줄였다.
+            retriesLeft: j.result == null
+                ? max(0, min(fakeCandidates, 5 - j.attempt))
+                : j.retriesLeft,
+            clearError: true,
             updatedAt: DateTime.now(),
           ),
         FakeScenario.retryable => j.copyWith(

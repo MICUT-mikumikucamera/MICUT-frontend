@@ -11,7 +11,11 @@ abstract class JobRepository {
   /// 상태 조회.
   Future<Job> getJob(String jobId);
 
-  /// retryable 실패를 다시 돌린다. status → pending, attempt +1.
+  /// 같은 API 로 두 가지를 한다 (명세 v0.5).
+  ///  - retryable 실패를 다시 돌린다. status → pending, attempt +1.
+  ///  - done 이고 [Job.retriesLeft] ≥ 1 이면 AI 가 남겨 둔 다른 후보(포즈)로 다시
+  ///    합성한다 ("다시 뽑기", 결과 화면의 포즈 바꾸기). status → processing 이고
+  ///    끝나면 새 result. 실패하면 이전 result 그대로 done + error.
   Future<Job> retry(String jobId);
 
   /// [JobStatus.awaitingPerson] 에서 미쿠가 따라할 사람을 고른다.
