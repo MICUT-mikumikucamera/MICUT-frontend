@@ -63,6 +63,7 @@ class ApiAuthGateway implements AuthGateway {
     required GoogleIdTokenSource google,
     Future<String> Function()? deviceId,
     http.Client? client,
+    this.restoreTimeout = const Duration(seconds: 5),
   })  : _store = store,
         _google = google,
         _deviceId = deviceId,
@@ -73,6 +74,10 @@ class ApiAuthGateway implements AuthGateway {
   final GoogleIdTokenSource _google;
   final Future<String> Function()? _deviceId;
   final http.Client _client;
+
+  /// 앱을 켤 때 `/me` 를 기다리는 시간. Render 무료 서버는 잠들어 있으면 깨는 데
+  /// 1분쯤 걸려서, 그동안 부트 화면에 묶이지 않고 저장된 상태로 들어간다.
+  final Duration restoreTimeout;
 
   String? _token;
   String? _nickname;
@@ -133,12 +138,15 @@ class ApiAuthGateway implements AuthGateway {
       jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
 
   /// 앱을 켤 때. 저장된 토큰이 있으면 `/me` 로 확인한다.
-  /// 서버가 잠들어 있거나 오프라인이면 마지막으로 저장한 상태로 들어간다.
+  /// 서버가 잠들어 있거나(응답이 [restoreTimeout] 보다 늦으면) 오프라인이면
+  /// 마지막으로 저장한 상태로 들어간다.
   Future<AuthSession> restore() async {
     await _load();
     if (_token == null) return AuthSession.signedOut;
     try {
-      final res = await _client.get(_u('/api/v1/me'), headers: _auth);
+      final res = await _client
+          .get(_u('/api/v1/me'), headers: _auth)
+          .timeout(restoreTimeout);
       if (res.statusCode == 401) {
         await _clear();
         return AuthSession.expired;

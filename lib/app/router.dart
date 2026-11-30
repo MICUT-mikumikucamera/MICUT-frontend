@@ -112,7 +112,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
           path: Routes.boot,
-          builder: (_, __) => const Scaffold(body: MiCutLoading())),
+          builder: (_, __) =>
+              const Scaffold(body: SafeArea(child: Center(child: MiCutLoading())))),
       GoRoute(path: Routes.login, builder: (_, __) => const LoginScreen()),
       GoRoute(
           path: Routes.onboardingNickname,

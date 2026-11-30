@@ -182,6 +182,23 @@ void main() {
       expect(await offline.restore(), AuthSession.signedIn);
     });
 
+    test('서버가 늦게 깨면 기다리지 않고 저장된 상태로 들어간다', () async {
+      server.onboarded = true;
+      await gateway().signInWithGoogle();
+      final sleepy = ApiAuthGateway(
+        baseUrl: 'https://api.test',
+        store: LocalStore(directory: dir),
+        google: google,
+        client: MockClient((req) async {
+          await Future<void>.delayed(const Duration(seconds: 2));
+          return server.handle(req);
+        }),
+        restoreTimeout: const Duration(milliseconds: 100),
+      );
+      expect(await sleepy.restore(), AuthSession.signedIn);
+      expect(await sleepy.token(), 'server-token');
+    });
+
     test('로그아웃하면 서버·구글 모두 로그아웃, 토큰 삭제', () async {
       final auth = gateway();
       await auth.signInWithGoogle();
