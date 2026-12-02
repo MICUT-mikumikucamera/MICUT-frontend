@@ -10,7 +10,8 @@ import '../../core/widgets/micut_button.dart';
 
 class CaptureGuideScreen extends StatelessWidget {
   const CaptureGuideScreen({super.key});
-  static const guideText = '사람이 없는 장소를 찍어주세요';
+  // 사람 선택(명세 v0.4)이 생겨서 사람이 있어도 된다. 미쿠가 설 자리만 있으면 된다 (성진님 12/03).
+  static const guideText = '미쿠가 나올 수 있는\n공간을 마련해주세요';
 
   @override
   Widget build(BuildContext context) => DarkWorld(
