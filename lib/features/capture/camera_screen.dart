@@ -15,6 +15,7 @@ import '../../core/theme/colors.dart';
 import '../../core/theme/spacing.dart';
 import '../../core/theme/typography.dart';
 import '../../core/widgets/dark_world.dart';
+import '../../core/widgets/micut_icon_button.dart';
 import 'capture_crop.dart';
 import 'capture_option_picker.dart';
 
@@ -53,6 +54,7 @@ class _CameraScreenState extends State<CameraScreen>
   bool _active = true;
   bool _changing = true;
   bool _busy = false;
+  bool _ratioChanging = false;
   bool _permissionDialogOpen = false;
   bool _flashSupported = true;
   FlashMode _flash = FlashMode.off;
@@ -202,7 +204,7 @@ class _CameraScreenState extends State<CameraScreen>
 
   Future<void> _setFlash(FlashMode next) async {
     final controller = _controller;
-    if (controller == null || _busy || _changing) return;
+    if (controller == null || _busy || _changing || _ratioChanging) return;
     final generation = _generation;
     setState(() => _busy = true);
     try {
@@ -231,7 +233,7 @@ class _CameraScreenState extends State<CameraScreen>
 
   Future<void> _shoot() async {
     final controller = _controller;
-    if (controller == null || _busy || _changing) return;
+    if (controller == null || _busy || _changing || _ratioChanging) return;
     final generation = _generation;
     final ratio = _ratio.value;
     setState(() => _busy = true);
@@ -281,7 +283,8 @@ class _CameraScreenState extends State<CameraScreen>
   Widget build(BuildContext context) {
     final controller = _controller;
     final ready = controller != null && controller.value.isInitialized;
-    final enabled = !_busy && !_changing;
+    final enabled = !_busy && !_changing && !_ratioChanging;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final flashLabel = switch (_flash) {
       FlashMode.auto => '자동',
       FlashMode.always => '켜기',
@@ -293,37 +296,45 @@ class _CameraScreenState extends State<CameraScreen>
       body: SafeArea(
           child: Column(children: [
         SizedBox(
-            height: 45,
+            height: 56,
             child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
                 child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      IconButton(
+                      MiCutIconButton(
                           tooltip: '닫기',
-                          alignment: Alignment.center,
-                          padding: EdgeInsets.zero,
-                          icon: const MiCutIcon(Icons.close),
+                          icon: const MiCutIcon(Icons.close, size: 24),
                           onPressed: () => context.pop()),
-                      IconButton(
+                      MiCutIconButton(
                           tooltip: '촬영 안내',
-                          alignment: Alignment.center,
-                          padding: EdgeInsets.zero,
-                          icon: const MiCutIcon(Icons.help_outline),
+                          icon: const MiCutIcon(Icons.help_outline, size: 24),
                           onPressed: () => context.push(Routes.captureGuide)),
                     ]))),
         Expanded(child: LayoutBuilder(builder: (context, constraints) {
-          final width = (constraints.maxHeight * _ratio.value)
-              .clamp(0.0, constraints.maxWidth);
-          return Center(
-              child: SizedBox(
+          final availableHeight =
+              (constraints.maxHeight - 48).clamp(0.0, double.infinity);
+          final width =
+              (availableHeight * _ratio.value).clamp(0.0, constraints.maxWidth);
+          return Stack(fit: StackFit.expand, children: [
+            Padding(
+                padding: const EdgeInsets.only(top: 48),
+                child: Center(
+                    child: AnimatedContainer(
+                  key: const ValueKey('camera-preview-frame'),
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
                   width: width,
                   height: width / _ratio.value,
-                  child: Stack(fit: StackFit.expand, children: [
+                  onEnd: () {
+                    if (_ratioChanging) setState(() => _ratioChanging = false);
+                  },
+                  child: ClipRect(
+                      child: Stack(fit: StackFit.expand, children: [
                     if (ready)
-                      ClipRect(
-                          child: FittedBox(
-                              fit: BoxFit.cover, child: _preview(controller)))
+                      FittedBox(fit: BoxFit.cover, child: _preview(controller))
                     else
                       ColoredBox(
                           color: MiCutColors.darkSurface,
@@ -331,66 +342,81 @@ class _CameraScreenState extends State<CameraScreen>
                               child: _changing
                                   ? const CircularProgressIndicator()
                                   : const SizedBox.shrink())),
-                    Positioned.fill(
-                      child: CaptureOptionsRail(groups: [
-                        CaptureOptionGroup(
-                          id: 'flash',
-                          tooltip: '플래시 $flashLabel',
-                          selectedIndex: [
-                            FlashMode.off,
-                            FlashMode.always,
-                            FlashMode.auto
-                          ].indexOf(_flash),
-                          enabled: ready && enabled && _flashSupported,
-                          options: const [
-                            CaptureOption(asset: 'flash-off', label: '플래시 끄기'),
-                            CaptureOption(asset: 'flash-on', label: '플래시 켜기'),
-                            CaptureOption(asset: 'flash-auto', label: '플래시 자동'),
-                          ],
-                          onSelected: (i) => _setFlash([
-                            FlashMode.off,
-                            FlashMode.always,
-                            FlashMode.auto
-                          ][i]),
-                        ),
-                        CaptureOptionGroup(
-                          id: 'timer',
-                          tooltip:
-                              _timerSec == 0 ? '타이머 끄기' : '타이머 $_timerSec초',
-                          selectedIndex: [0, 3, 5, 7].indexOf(_timerSec),
-                          enabled: enabled,
-                          options: const [
-                            CaptureOption(asset: 'timer-0', label: '타이머 끄기'),
-                            CaptureOption(asset: 'timer-3', label: '타이머 3초'),
-                            CaptureOption(asset: 'timer-5', label: '타이머 5초'),
-                            CaptureOption(asset: 'timer-7', label: '타이머 7초'),
-                          ],
-                          onSelected: (i) =>
-                              setState(() => _timerSec = [0, 3, 5, 7][i]),
-                        ),
-                        CaptureOptionGroup(
-                          id: 'ratio',
-                          edgePadding: 4,
-                          tooltip: '사진 비율 ${_ratio.label}',
-                          selectedIndex: _ratio.index,
-                          enabled: enabled,
-                          options: [
-                            for (final ratio in CaptureRatio.values)
-                              CaptureOption(
-                                  asset: 'ratio-${ratio.name}',
-                                  label: '사진 비율 ${ratio.label}')
-                          ],
-                          onSelected: (i) =>
-                              setState(() => _ratio = CaptureRatio.values[i]),
-                        ),
-                      ]),
-                    ),
-                    if (_countdown > 0)
+                    if (_countdown > 0) ...[
+                      if (!reduceMotion)
+                        TweenAnimationBuilder<double>(
+                            key: ValueKey('countdown-pulse-$_countdown'),
+                            tween: Tween(begin: .12, end: 0),
+                            duration: const Duration(milliseconds: 260),
+                            curve: Curves.easeOut,
+                            builder: (_, opacity, child) => IgnorePointer(
+                                child: ColoredBox(
+                                    color: Colors.white
+                                        .withValues(alpha: opacity)))),
                       Center(
-                          child: Text('$_countdown',
-                              style: MiCutText.display
-                                  .copyWith(color: MiCutColors.textInverse))),
-                  ])));
+                          child: Semantics(
+                              liveRegion: true,
+                              child: Text('$_countdown',
+                                  style: MiCutText.display.copyWith(
+                                      color: MiCutColors.textInverse)))),
+                    ],
+                  ])),
+                ))),
+            Positioned.fill(
+              child: CaptureOptionsRail(groups: [
+                CaptureOptionGroup(
+                  id: 'flash',
+                  tooltip: '플래시 $flashLabel',
+                  selectedIndex: [
+                    FlashMode.off,
+                    FlashMode.always,
+                    FlashMode.auto
+                  ].indexOf(_flash),
+                  enabled: ready && enabled && _flashSupported,
+                  options: const [
+                    CaptureOption(asset: 'flash-off', label: '플래시 끄기'),
+                    CaptureOption(asset: 'flash-on', label: '플래시 켜기'),
+                    CaptureOption(asset: 'flash-auto', label: '플래시 자동'),
+                  ],
+                  onSelected: (i) => _setFlash(
+                      [FlashMode.off, FlashMode.always, FlashMode.auto][i]),
+                ),
+                CaptureOptionGroup(
+                  id: 'timer',
+                  tooltip: _timerSec == 0 ? '타이머 끄기' : '타이머 $_timerSec초',
+                  selectedIndex: [0, 3, 5, 7].indexOf(_timerSec),
+                  enabled: enabled,
+                  options: const [
+                    CaptureOption(asset: 'timer-0', label: '타이머 끄기'),
+                    CaptureOption(asset: 'timer-3', label: '타이머 3초'),
+                    CaptureOption(asset: 'timer-5', label: '타이머 5초'),
+                    CaptureOption(asset: 'timer-7', label: '타이머 7초'),
+                  ],
+                  onSelected: (i) =>
+                      setState(() => _timerSec = [0, 3, 5, 7][i]),
+                ),
+                CaptureOptionGroup(
+                  id: 'ratio',
+                  tooltip: '사진 비율 ${_ratio.label}',
+                  selectedIndex: _ratio.index,
+                  enabled: enabled,
+                  options: [
+                    for (final ratio in CaptureRatio.values)
+                      CaptureOption(
+                          asset: 'ratio-${ratio.name}',
+                          label: '사진 비율 ${ratio.label}')
+                  ],
+                  onSelected: (i) {
+                    if (_ratio.index == i) return;
+                    setState(() {
+                      _ratio = CaptureRatio.values[i];
+                      _ratioChanging = !reduceMotion;
+                    });
+                  },
+                ),
+              ]),
+            ),
+          ]);
         })),
         SizedBox(
             height: 146,
@@ -448,6 +474,7 @@ class _Shutter extends StatelessWidget {
                   side: BorderSide(color: MiCutColors.cyan300, width: 4)),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
+                  key: const ValueKey('camera-shutter'),
                   customBorder: const CircleBorder(),
                   onTap: enabled ? onTap : null))));
 }

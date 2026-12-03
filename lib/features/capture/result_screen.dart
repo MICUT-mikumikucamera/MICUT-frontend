@@ -1,3 +1,4 @@
+import '../../core/services/photo_access.dart';
 import '../../core/theme/colors.dart';
 import '../../core/widgets/micut_dialog.dart';
 import '../../core/widgets/micut_icon.dart';
@@ -98,6 +99,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
       if (kIsWeb) {
         await downloadPhoto(bytes, 'micut-${widget.jobId}.jpg');
       } else if (!_writtenToAlbum) {
+        if (!mounted || !await ensurePhotoAccess(context) || !mounted) return;
         await Gal.putImageBytes(bytes, name: 'micut-${widget.jobId}');
         _writtenToAlbum = true;
       }
@@ -115,14 +117,8 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
           if (mounted) setState(() => _showSavedBubble = false);
         });
       }
-    } on GalException {
-      if (mounted) {
-        debugPrint('Photo action state changed.');
-      }
-    } catch (_) {
-      if (mounted) {
-        debugPrint('Photo action state changed.');
-      }
+    } catch (error) {
+      if (mounted) showPhotoSaveError(context, error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

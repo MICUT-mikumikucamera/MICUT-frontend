@@ -55,8 +55,9 @@ class PoseCard extends StatelessWidget {
                                   color: MiCutColors.textDefault)),
                           SizedBox(height: 8 * scale),
                           Text(collected ? name : '???',
-                              style: MiCutText.heading24Semibold
-                                  .copyWith(fontSize: 24 * scale),
+                              style: MiCutText.heading24Semibold.copyWith(
+                                  fontSize: 24 * scale,
+                                  color: MiCutColors.textDefault),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis),
                         ]))));

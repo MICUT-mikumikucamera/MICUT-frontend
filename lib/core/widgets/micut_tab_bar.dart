@@ -16,7 +16,7 @@ class MiCutTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     return Material(
-      color: MiCutColors.bgDefault,
+      color: Theme.of(context).colorScheme.surface,
       child: SizedBox(
         height: 70 + bottomInset,
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -24,8 +24,8 @@ class MiCutTabBar extends StatelessWidget {
               MiCutIcon.asset('home',
                   size: 24,
                   color: currentIndex == 0
-                      ? MiCutColors.iconSelected
-                      : MiCutColors.iconSubtle),
+                      ? Theme.of(context).colorScheme.onSurface
+                      : Theme.of(context).colorScheme.onSurfaceVariant),
               '홈',
               currentIndex == 0,
               () => onTabSelected(0),
@@ -46,8 +46,8 @@ class MiCutTabBar extends StatelessWidget {
               MiCutIcon.asset('gallery',
                   size: 24,
                   color: currentIndex == 1
-                      ? MiCutColors.iconSelected
-                      : MiCutColors.iconSubtle),
+                      ? Theme.of(context).colorScheme.onSurface
+                      : Theme.of(context).colorScheme.onSurfaceVariant),
               '갤러리',
               currentIndex == 1,
               () => onTabSelected(1),
@@ -66,7 +66,6 @@ class MiCutTabBar extends StatelessWidget {
           button: true,
           child: InkWell(
             onTap: onTap,
-            overlayColor: const WidgetStatePropertyAll(MiCutColors.bgSubtle),
             child: Padding(
                 padding: EdgeInsets.only(bottom: bottomInset),
                 child: Center(child: icon)),

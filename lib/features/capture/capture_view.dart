@@ -33,7 +33,7 @@ class CaptureView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: MiCutColors.background,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: AppBar(
             toolbarHeight: 43,
             leadingWidth: 64,
@@ -56,18 +56,7 @@ class CaptureView extends StatelessWidget {
                         width: double.infinity),
                     if (processing) ...[
                       const ColoredBox(color: MiCutColors.dim),
-                      LayoutBuilder(builder: (context, photoBounds) {
-                        final view = View.of(context);
-                        final top =
-                            view.padding.top / view.devicePixelRatio + 43;
-                        final offset = MediaQuery.sizeOf(context).height / 2 -
-                            top -
-                            photoBounds.maxHeight / 2;
-                        return Center(
-                            child: Transform.translate(
-                                offset: Offset(0, offset),
-                                child: const MiCutLoading()));
-                      }),
+                      const Center(child: MiCutLoading()),
                     ],
                   ])),
                   ConstrainedBox(

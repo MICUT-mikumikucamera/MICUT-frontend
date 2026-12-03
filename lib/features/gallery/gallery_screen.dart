@@ -73,9 +73,10 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
             : null,
         leadingWidth: _editing ? 72 : null,
         centerTitle: _editing,
-        titleTextStyle: _editing
-            ? MiCutText.heading20Semibold
-            : MiCutText.heading24Semibold,
+        titleTextStyle: (_editing
+                ? MiCutText.heading20Semibold
+                : MiCutText.heading24Semibold)
+            .copyWith(color: Theme.of(context).colorScheme.onSurface),
         title: Text(_editing ? '${_selected.length}장 선택' : '갤러리'),
         actions: [
           if (!_editing)
@@ -179,7 +180,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
       ),
       bottomSheet: _editing
           ? Container(
-              color: MiCutColors.background,
+              color: Theme.of(context).colorScheme.surface,
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(

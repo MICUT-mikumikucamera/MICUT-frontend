@@ -37,8 +37,8 @@ class MiCutDialog extends StatelessWidget {
                 Text(title, style: MiCutText.heading18Semibold),
                 const SizedBox(height: Spacing.modalGap),
                 Text(message,
-                    style: MiCutText.body16Regular
-                        .copyWith(color: MiCutColors.textSubtle)),
+                    style: MiCutText.body16Regular.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 const SizedBox(height: Spacing.modalGap),
                 Row(children: [
                   Expanded(

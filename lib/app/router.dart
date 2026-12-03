@@ -1,3 +1,6 @@
+import '../features/settings/legal_list_screen.dart';
+import '../features/settings/permission_screen.dart';
+import '../features/auth/legal_preview_screen.dart';
 import '../features/capture/capture_crop.dart';
 
 import 'package:flutter/material.dart';
@@ -23,6 +26,11 @@ import '../features/auth/onboarding_screens.dart';
 
 /// 경로 이름. 화면에서 문자열을 직접 쓰지 말고 이 상수를 쓴다.
 abstract final class Routes {
+  static const legal = '/settings/legal';
+  static const terms = '/settings/legal/terms';
+  static const privacy = '/settings/legal/privacy';
+  static const notificationPermission = '/settings/notifications';
+  static const photoPermission = '/settings/photos';
   static const home = '/';
   static const login = '/login';
   static const onboardingNickname = '/onboarding/nickname';
@@ -120,6 +128,26 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) =>
             CardDetailScreen(id: s.pathParameters['id']!, story: true),
       ),
+      GoRoute(
+          parentNavigatorKey: _rootKey,
+          path: Routes.legal,
+          builder: (_, __) => const LegalListScreen()),
+      GoRoute(
+          parentNavigatorKey: _rootKey,
+          path: Routes.terms,
+          builder: (_, __) => const LegalPreviewScreen(title: '이용약관')),
+      GoRoute(
+          parentNavigatorKey: _rootKey,
+          path: Routes.privacy,
+          builder: (_, __) => const LegalPreviewScreen(title: '개인정보 처리방침')),
+      GoRoute(
+          parentNavigatorKey: _rootKey,
+          path: Routes.notificationPermission,
+          builder: (_, __) => const PermissionScreen(notifications: true)),
+      GoRoute(
+          parentNavigatorKey: _rootKey,
+          path: Routes.photoPermission,
+          builder: (_, __) => const PermissionScreen(notifications: false)),
       // 촬영 스택
       GoRoute(
         parentNavigatorKey: _rootKey,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/colors.dart';
 import '../../core/theme/spacing.dart';
 import '../../core/theme/typography.dart';
 import '../../core/widgets/micut_icon.dart';
@@ -21,7 +20,7 @@ class OnboardingPage extends StatelessWidget {
   final VoidCallback? onBack;
   @override
   Widget build(BuildContext context) => Scaffold(
-      backgroundColor: MiCutColors.bgDefault,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
           toolbarHeight: 51,
           leading: onBack == null
@@ -47,8 +46,10 @@ class OnboardingPage extends StatelessWidget {
                               style: MiCutText.heading24Semibold),
                           const SizedBox(height: 12),
                           WordWrapText(description,
-                              style: MiCutText.body16Regular
-                                  .copyWith(color: MiCutColors.textSubtle)),
+                              style: MiCutText.body16Regular.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant)),
                           SizedBox(height: contentGap),
                           content,
                         ]))),

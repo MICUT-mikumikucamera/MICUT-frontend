@@ -86,71 +86,54 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               alignment: Alignment.topCenter,
                               excludeFromSemantics: true))),
                   SafeArea(
-                      child: LayoutBuilder(
-                          builder: (context, constraints) =>
-                              SingleChildScrollView(
-                                  child: ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                          minHeight: constraints.maxHeight),
-                                      child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: Spacing.screenH),
-                                          child: Column(children: [
-                                            SizedBox(
-                                                height: (bounds.maxHeight *
-                                                            (545 / 844) -
-                                                        MediaQuery.paddingOf(
-                                                                context)
-                                                            .top)
-                                                    .clamp(
-                                                        0.0, double.infinity)),
-                                            const BrandLogo(
-                                                variant: BrandLogoVariant.cyan,
-                                                height: 40),
-                                            const SizedBox(height: 20),
-                                            Text('미쿠와 함께 만드는 추억, 미컷',
-                                                textAlign: TextAlign.center,
-                                                style: MiCutText
-                                                    .heading24Semibold
-                                                    .copyWith(
-                                                        color: light
-                                                            ? MiCutColors
-                                                                .textDefault
-                                                            : MiCutColors
-                                                                .textInverse)),
-                                            const SizedBox(height: 48),
-                                            if (_error != null)
-                                              Padding(
-                                                  padding:
-                                                      const EdgeInsets.only(
-                                                          bottom: Spacing.lg),
-                                                  child: Semantics(
-                                                      liveRegion: true,
-                                                      child: Text(_error!,
-                                                          style: MiCutText
-                                                              .body14Regular
-                                                              .copyWith(
-                                                                  color: light
-                                                                      ? MiCutColors
-                                                                          .danger
-                                                                      : MiCutColors
-                                                                          .textInverse)))),
-                                            MiCutButton(
-                                                label: 'Google로 시작하기',
-                                                type: MiCutButtonType.tertiary,
-                                                leading: Image.asset(
-                                                    'assets/figma-export/google.png',
-                                                    width: 20,
-                                                    height: 20,
-                                                    excludeFromSemantics: true),
-                                                height:
-                                                    Spacing.primaryButtonHeight,
-                                                radius: Spacing.radius20,
-                                                loading: _busy,
-                                                onPressed:
-                                                    available ? _signIn : null),
-                                            const SizedBox(height: 48),
-                                          ])))))),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          Spacing.screenH, 16, Spacing.screenH, 24),
+                      child: Column(children: [
+                        const Spacer(),
+                        const BrandLogo(
+                            variant: BrandLogoVariant.cyan, height: 40),
+                        const SizedBox(height: 20),
+                        Text('미쿠와 함께 만드는 추억, 미컷',
+                            textAlign: TextAlign.center,
+                            style: MiCutText.heading24Semibold.copyWith(
+                                color: light
+                                    ? MiCutColors.textDefault
+                                    : MiCutColors.textInverse)),
+                        const SizedBox(height: 16),
+                        Visibility(
+                          visible: _error != null,
+                          maintainSize: true,
+                          maintainAnimation: true,
+                          maintainState: true,
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              _error ?? '네트워크 연결을 확인해 주세요.',
+                              textAlign: TextAlign.center,
+                              style: MiCutText.body14Regular.copyWith(
+                                  color: light
+                                      ? MiCutColors.danger
+                                      : MiCutColors.textInverse),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        MiCutButton(
+                            label: 'Google로 시작하기',
+                            type: MiCutButtonType.tertiary,
+                            leading: Image.asset(
+                                'assets/figma-export/google.png',
+                                width: 20,
+                                height: 20,
+                                excludeFromSemantics: true),
+                            height: Spacing.primaryButtonHeight,
+                            radius: Spacing.radius20,
+                            loading: _busy,
+                            onPressed: available ? _signIn : null),
+                      ]),
+                    ),
+                  ),
                 ]))));
   }
 }

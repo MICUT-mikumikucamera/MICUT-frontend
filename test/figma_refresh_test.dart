@@ -144,21 +144,15 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('전체보기').first);
     await tester.pumpAndSettle();
-    expect(find.byWidgetPredicate((w) => w is WordWrapText && w.text == '이용약관'),
-        findsOneWidget);
-    expect(
-        find.byWidgetPredicate(
-            (w) => w is WordWrapText && w.text == '디자인 미리보기'),
-        findsOneWidget);
-    await tester.tap(find.text('확인'));
+    expect(find.text('이용약관'), findsOneWidget);
+    expect(find.text('미컷 이용약관 초안'), findsOneWidget);
+    expect(find.textContaining('검토용 초안입니다'), findsOneWidget);
+    await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
     expect(consentChecked(tester, '이용약관에 동의합니다.'), isTrue);
     await tester.tap(find.text('전체보기').last);
     await tester.pumpAndSettle();
-    expect(
-        find.byWidgetPredicate(
-            (w) => w is WordWrapText && w.text == '개인정보 처리방침'),
-        findsOneWidget);
+    expect(find.text('개인정보 처리방침'), findsOneWidget);
     await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
     expect(
@@ -263,6 +257,15 @@ void main() {
                     child: screen))));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '$screen at $width');
+        if (screen is LoginScreen) {
+          final button = find.byType(MiCutButton);
+          final before = tester.getRect(button);
+          expect(before.bottom, lessThanOrEqualTo(640));
+          await tester.drag(find.byType(LoginScreen), const Offset(0, -180));
+          await tester.pumpAndSettle();
+          expect(tester.getRect(button), before);
+          expect(find.byType(Scrollable), findsNothing);
+        }
       }
     });
   }

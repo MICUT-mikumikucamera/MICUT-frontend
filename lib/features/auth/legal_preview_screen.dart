@@ -1,47 +1,89 @@
+import 'package:url_launcher/url_launcher.dart';
+import 'auth_providers.dart';
 import 'package:flutter/material.dart';
-import '../../core/theme/colors.dart';
+import 'package:flutter/services.dart';
 import '../../core/theme/spacing.dart';
-import '../../core/theme/typography.dart';
-import '../../core/widgets/micut_button.dart';
-import 'onboarding_page.dart';
+import '../../core/widgets/micut_back_button.dart';
 
-/// Presentation only: no legal document or consent is created here.
-class LegalPreviewScreen extends StatelessWidget {
+/// Bundled drafts are readable offline; opening them does not record consent.
+class LegalPreviewScreen extends StatefulWidget {
   const LegalPreviewScreen({super.key, required this.title});
   final String title;
 
   @override
-  Widget build(BuildContext context) => OnboardingPage(
-        title: title,
-        description: '디자인 미리보기',
-        onBack: () => Navigator.of(context).pop(),
-        content: Container(
-          padding: const EdgeInsets.all(Spacing.xl),
-          decoration: BoxDecoration(
-            color: MiCutColors.bgSubtle,
-            borderRadius: BorderRadius.circular(Spacing.radius20),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.description_outlined,
-                  size: 32, color: MiCutColors.primaryStrong),
-              const SizedBox(height: Spacing.xl),
-              Text('본문을 준비하고 있어요.', style: MiCutText.heading20Semibold),
-              const SizedBox(height: Spacing.lg),
-              Text(
-                  '실제 문서가 연결되면 이곳에서 확인할 수 있어요.\n'
-                  '지금은 화면 디자인만 확인할 수 있으며, 동의 내용은 저장되지 않아요.',
-                  style: MiCutText.body16Regular
-                      .copyWith(color: MiCutColors.textSubtle)),
-            ],
-          ),
-        ),
-        action: MiCutButton(
-          label: '확인',
-          height: Spacing.primaryButtonHeight,
-          radius: Spacing.radius20,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+  State<LegalPreviewScreen> createState() => _LegalPreviewScreenState();
+}
+
+class _LegalPreviewScreenState extends State<LegalPreviewScreen> {
+  late Future<String> _document = _load();
+  Future<String> _load() => rootBundle.loadString(
+      'assets/legal/${widget.title == '이용약관' ? 'terms' : 'privacy'}.txt');
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar:
+            AppBar(leading: const MiCutBackButton(), title: Text(widget.title)),
+        body: FutureBuilder<String>(
+            future: _document,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Center(
+                    child: TextButton(
+                  onPressed: () => setState(() => _document = _load()),
+                  child: const Text('문서를 열지 못했어요. 다시 시도'),
+                ));
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final paragraphs =
+                  snapshot.data!.trim().split(RegExp(r'\r?\n\s*\r?\n'));
+              return SelectionArea(
+                  child: ListView.builder(
+                padding: EdgeInsets.fromLTRB(
+                    Spacing.screenH,
+                    Spacing.screenH,
+                    Spacing.screenH,
+                    Spacing.screenH + MediaQuery.paddingOf(context).bottom),
+                itemCount: paragraphs.length,
+                itemBuilder: (context, index) {
+                  final paragraph = paragraphs[index];
+                  final heading = paragraph.startsWith('#');
+                  return Padding(
+                    padding: EdgeInsets.only(
+                        top: heading && index > 0 ? Spacing.lg : 0,
+                        bottom: Spacing.lg),
+                    child: Semantics(
+                        header: heading,
+                        child: Text(
+                          paragraph.replaceFirst(RegExp(r'^#+\s*'), ''),
+                          style: heading
+                              ? Theme.of(context).textTheme.titleLarge
+                              : Theme.of(context).textTheme.bodyMedium,
+                        )),
+                  );
+                },
+              ));
+            }),
       );
+}
+
+Future<void> openLegalDocument(BuildContext context, String title) async {
+  final address =
+      title == '이용약관' ? AuthLegalLinks.terms : AuthLegalLinks.privacy;
+  final uri = AuthLegalLinks.validUrl(address);
+  if (uri == null) {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => LegalPreviewScreen(title: title)));
+    return;
+  }
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+  } catch (_) {
+    // Do not silently substitute a draft for a configured published document.
+  }
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('문서를 열지 못했어요. 연결을 확인하고 다시 시도해 주세요.')));
+  }
 }

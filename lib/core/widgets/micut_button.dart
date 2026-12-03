@@ -33,19 +33,22 @@ class MiCutButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !loading;
     final primary = type == MiCutButtonType.primary;
+    final scheme = Theme.of(context).colorScheme;
     final bg = !enabled
         ? MiCutColors.bgDisabled
         : switch (type) {
             MiCutButtonType.primary => MiCutColors.primary,
-            MiCutButtonType.secondary => MiCutColors.bgSubtle,
-            MiCutButtonType.tertiary => MiCutColors.bgDefault,
+            MiCutButtonType.secondary => scheme.surfaceContainerHighest,
+            MiCutButtonType.tertiary => scheme.surface,
             MiCutButtonType.danger => MiCutColors.danger,
           };
     final fg = !enabled
         ? MiCutColors.textDisabled
         : type == MiCutButtonType.danger
             ? MiCutColors.textInverse
-            : MiCutColors.textDefault;
+            : primary
+                ? MiCutColors.onPrimary
+                : scheme.onSurface;
     final borderRadius = BorderRadius.circular(radius);
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: height),

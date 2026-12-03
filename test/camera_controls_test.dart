@@ -54,6 +54,94 @@ class TestCamera extends CameraController {
 }
 
 void main() {
+  testWidgets(
+      'ratio animates only the frame and keeps hardware and controls fixed',
+      (tester) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controllers = <TestCamera>[];
+    await tester.pumpWidget(MaterialApp(
+        home: CameraScreen(
+      cameraLoader: () async => [back],
+      controllerFactory: (description) {
+        final controller = TestCamera(description);
+        controllers.add(controller);
+        return controller;
+      },
+    )));
+    await tester.pumpAndSettle();
+    final trigger = find.byKey(const ValueKey('trigger-ratio'));
+    final triggerPosition = tester.getCenter(trigger);
+    final frame = find.byKey(const ValueKey('camera-preview-frame'));
+    final oldSize = tester.getSize(frame);
+    expect(tester.getCenter(find.byTooltip('닫기')).dy,
+        tester.getCenter(find.byTooltip('촬영 안내')).dy);
+    expect(tester.getSize(find.byTooltip('닫기')), const Size(48, 48));
+    await tester.tap(trigger);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('option-ratio-1')));
+    await tester.pump();
+    expect(tester.getSize(frame), oldSize);
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(tester.getSize(frame).height, lessThan(oldSize.height));
+    expect(tester.getCenter(trigger), triggerPosition);
+    final shutter =
+        tester.widget<InkWell>(find.byKey(const ValueKey('camera-shutter')));
+    expect(shutter.onTap, isNull);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(frame).aspectRatio, closeTo(1, .001));
+    expect(controllers, hasLength(1));
+    expect(controllers.single.wasDisposed, isFalse);
+    expect(
+        tester
+            .widget<InkWell>(find.byKey(const ValueKey('camera-shutter')))
+            .onTap,
+        isNotNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+
+  for (final reduced in [false, true]) {
+    testWidgets(
+        'countdown pulse respects reduced motion $reduced and cancels on pause',
+        (tester) async {
+      final controller = TestCamera(back);
+      await tester.pumpWidget(MaterialApp(
+          home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduced),
+        child: CameraScreen(
+            cameraLoader: () async => [back],
+            controllerFactory: (_) => controller),
+      )));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('trigger-timer')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('option-timer-1')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('camera-shutter')));
+      await tester.pump();
+      expect(find.text('3'), findsOneWidget);
+      expect(find.byKey(const ValueKey('countdown-pulse-3')),
+          reduced ? findsNothing : findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('2'), findsOneWidget);
+      expect(find.byKey(const ValueKey('countdown-pulse-2')),
+          reduced ? findsNothing : findsOneWidget);
+      // Android becomes inactive before paused; paused disables new frames.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(find.text('2'), findsNothing);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(seconds: 3));
+      expect(controller.photos, 0);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    });
+  }
+
   test('capture crops the center to each selected portrait ratio', () {
     final source = img.Image(width: 400, height: 300);
     img.fill(source, color: img.ColorRgb8(240, 20, 20));

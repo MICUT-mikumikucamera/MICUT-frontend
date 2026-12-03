@@ -13,7 +13,6 @@ abstract final class MiCutText {
         fontWeight: weight,
         height: height,
         letterSpacing: size * -0.02,
-        color: MiCutColors.textDefault,
         leadingDistribution: TextLeadingDistribution.even,
       );
   static final heading24Semibold = _style(24, FontWeight.w600);

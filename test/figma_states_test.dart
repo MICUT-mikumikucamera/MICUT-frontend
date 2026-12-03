@@ -244,7 +244,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(tester.takeException(), isNull, reason: entry.key);
       if (entry.key == '16-processing') {
-        expect(tester.getCenter(find.byType(MiCutLoading)).dy, closeTo(406, 1));
+        expect(tester.getCenter(find.byType(MiCutLoading)),
+            tester.getCenter(find.byType(PhotoPlaceholder).first));
       }
       if (entry.key == '19-result') {
         final close = find
