@@ -10,7 +10,7 @@ class MikuIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Image.asset(
-        'assets/figma-export/miku-${artwork.name}.png',
+        'assets/figma-export/miku-${artwork == MikuArtwork.capture ? 'cheer' : artwork.name}.png',
         width: size,
         height: size,
         fit: BoxFit.contain,

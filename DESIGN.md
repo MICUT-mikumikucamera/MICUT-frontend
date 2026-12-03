@@ -135,3 +135,7 @@ User-added appearance selector is in Settings. System/light/dark applies only to
 ## Nickname feedback scope correction — 2026-11-20
 
 The user clarified that only the success helper should move upward and the error feedback should match the design. Keep the nickname label/input and the counter below the underline. Both success and error helpers now share a single row with that counter, 8px below the input, rather than giving success a second row. Error feedback uses a red status icon and gray text; validation and 2–20 rule unchanged. This supersedes the previous above-line counter change.
+
+## Main integration — 2026-11-20
+
+Merged the UI branch onto main 0f51140 while preserving server collection lookup, acquisition dates, local photo/memo association, person selection and crop-coordinate handling. Existing high-resolution character assets remain canonical; MikuIllustration maps capture artwork to miku-cheer.png. User-approved maximum artwork sizing, header alignment, nickname 2–20 validation/feedback, all-consent and login-only appearance settings remain in place. Existing Pages production API configuration is retained; no mock authentication is enabled in production.

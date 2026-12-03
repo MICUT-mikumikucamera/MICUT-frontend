@@ -132,3 +132,11 @@
 - Widget images inspected for settings, result, empty gallery and nickname. Browser visual verification remains user-owned. Review used the saved 2026-11-18 Figma source, not a newly downloaded revision.
 
 - Follow-up nickname correction: 17 focused tests passed, including exact helper/counter top alignment at input bottom + 8px for valid and invalid values. Kept label and below-line counter as requested; no unrelated layout changes.
+
+## 2026-11-20 main integration
+
+- Integrated with main 0f51140, retaining other contributors' collection/server and person-selection functionality, deployment configuration and high-resolution assets.
+- Full combined suite: 60 tests passed, including person selection/crop mapping, collection layout, storage and latest auth/alignment checks.
+- Strict premium audit: 0 findings. Browser/device visual verification remains user-owned.
+- Fixed an existing missing-braces lint in the fake repository provider without changing behavior.
+- Flutter 3.44.4 full analyze: no issues. Release web build with the Pages base path and production API flags: passed. Existing optional CupertinoIcons font warning remains.
