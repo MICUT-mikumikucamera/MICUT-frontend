@@ -1,3 +1,5 @@
+import 'package:go_router/go_router.dart';
+import '../../app/router.dart';
 import '../../core/widgets/micut_icon.dart';
 import '../../core/widgets/micut_back_button.dart';
 import 'package:flutter/material.dart';
@@ -59,6 +61,7 @@ class SettingsScreen extends ConsumerWidget {
               minTileHeight: 64,
               contentPadding: const EdgeInsets.only(left: 24, right: 17),
               title: const Text('이용약관/개인정보 처리방침'),
+              onTap: () => context.push(Routes.legal),
               trailing: const MiCutIcon(Icons.chevron_right),
             ),
             const Divider(indent: 8, endIndent: 8, height: 0),
@@ -67,6 +70,7 @@ class SettingsScreen extends ConsumerWidget {
               minTileHeight: 64,
               contentPadding: const EdgeInsets.only(left: 24, right: 17),
               title: const Text('알림 설정'),
+              onTap: () => context.push(Routes.notificationPermission),
               trailing: const MiCutIcon(Icons.chevron_right),
             ),
             const Divider(indent: 8, endIndent: 8, height: 0),
@@ -74,7 +78,8 @@ class SettingsScreen extends ConsumerWidget {
               titleTextStyle: MiCutText.label16Semibold,
               minTileHeight: 64,
               contentPadding: const EdgeInsets.only(left: 24, right: 17),
-              title: const Text('저장공간'),
+              title: const Text('사진 저장 권한'),
+              onTap: () => context.push(Routes.photoPermission),
               trailing: const MiCutIcon(Icons.chevron_right),
             ),
           ],

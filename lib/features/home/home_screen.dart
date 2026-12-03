@@ -68,7 +68,7 @@ class HomeScreen extends ConsumerWidget {
                       label: '컬렉션',
                       artwork: MikuArtwork.collection,
                       description: '함께한 추억 보기',
-                      height: 160,
+                      height: 180,
                       background:
                           'assets/figma-export/home-collection-background.png',
                       icon: Icons.style_outlined,
@@ -234,7 +234,7 @@ class _EmptyRecent extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-          color: MiCutColors.bgSubtle,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(Spacing.radius16)),
       padding: const EdgeInsets.symmetric(vertical: 40),
       child: Column(

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../app/router.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/spacing.dart';
@@ -73,8 +72,8 @@ class _NicknameScreenState extends ConsumerState<NicknameScreen> {
                 labelStyle: MiCutText.body16Regular,
                 contentPadding: const EdgeInsets.only(top: 8, bottom: 8),
                 hintText: '닉네임을 입력해 주세요',
-                hintStyle: MiCutText.body16Regular
-                    .copyWith(color: MiCutColors.textSubtle),
+                hintStyle: MiCutText.body16Regular.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant),
                 enabledBorder: UnderlineInputBorder(
                     borderSide: BorderSide(
                         color: error == null
@@ -106,7 +105,9 @@ class _NicknameScreenState extends ConsumerState<NicknameScreen> {
                             Expanded(
                                 child: Text(valid ? '사용 가능한 닉네임이에요.' : error!,
                                     style: MiCutText.detail14Regular.copyWith(
-                                        color: MiCutColors.textSubtle))),
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant))),
                           ]))
                   : const SizedBox.shrink()),
           const SizedBox(width: 12),
@@ -133,30 +134,8 @@ class TermsScreen extends ConsumerStatefulWidget {
 class _TermsScreenState extends ConsumerState<TermsScreen> {
   bool _terms = false, _privacy = false, _busy = false;
   String? _error;
-  VoidCallback? _viewDocument(String address, String title) {
-    if (_busy) return null;
-    if (ref.read(authPreviewProvider)) {
-      return () => Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => LegalPreviewScreen(title: title)));
-    }
-    return AuthLegalLinks.validUrl(address) == null
-        ? null
-        : () => _open(address);
-  }
-
-  Future<void> _open(String address) async {
-    final uri = AuthLegalLinks.validUrl(address);
-    if (uri == null) return;
-    try {
-      if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
-          mounted) {
-        setState(() => _error = '네트워크 연결을 확인해 주세요.');
-      }
-    } catch (_) {
-      if (mounted) setState(() => _error = '네트워크 연결을 확인해 주세요.');
-    }
-  }
-
+  VoidCallback? _viewDocument(String title) =>
+      _busy ? null : () => openLegalDocument(context, title);
   Future<void> _complete() async {
     final nickname = ref.read(onboardingNicknameProvider);
     if (_busy || !_terms || !_privacy) return;
@@ -208,13 +187,13 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                   label: '이용약관에 동의합니다.',
                   value: _terms,
                   onChanged: _busy ? null : (v) => setState(() => _terms = v),
-                  onView: _viewDocument(AuthLegalLinks.terms, '이용약관')),
+                  onView: _viewDocument('이용약관')),
               const SizedBox(height: 12),
               _ConsentRow(
                   label: '개인정보 처리방침 확인',
                   value: _privacy,
                   onChanged: _busy ? null : (v) => setState(() => _privacy = v),
-                  onView: _viewDocument(AuthLegalLinks.privacy, '개인정보 처리방침')),
+                  onView: _viewDocument('개인정보 처리방침')),
               const SizedBox(height: 12),
               _ConsentRow(
                   label: '전체 동의',
@@ -268,7 +247,7 @@ class _ConsentRow extends StatelessWidget {
       key: ValueKey('consent-$label'),
       checked: value,
       child: Material(
-        color: MiCutColors.bgSubtle,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(Spacing.radius20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -292,7 +271,8 @@ class _ConsentRow extends StatelessWidget {
                             padding: EdgeInsets.zero,
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            foregroundColor: MiCutColors.textSubtle,
+                            foregroundColor:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
                             textStyle: MiCutText.detail14Regular
                                 .copyWith(decoration: TextDecoration.underline),
                           ),

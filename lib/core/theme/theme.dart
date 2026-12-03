@@ -15,6 +15,8 @@ ThemeData buildMiCutTheme() {
     secondaryContainer: MiCutColors.secondarySoft,
     onSecondaryContainer: MiCutColors.onSecondarySoft,
     surface: MiCutColors.bgDefault,
+    surfaceContainerHighest: MiCutColors.bgSubtle,
+    onSurfaceVariant: MiCutColors.textSubtle,
     onSurface: MiCutColors.textDefault,
     error: MiCutColors.bgDangerDefault,
     onError: MiCutColors.onDanger,
@@ -36,7 +38,8 @@ ThemeData buildMiCutTheme() {
       toolbarHeight: 51,
       titleSpacing: Spacing.screenH,
       centerTitle: true,
-      titleTextStyle: MiCutText.heading20Semibold,
+      titleTextStyle:
+          MiCutText.heading20Semibold.copyWith(color: scheme.onSurface),
     ),
     textTheme: TextTheme(
       displaySmall: MiCutText.display,
@@ -51,7 +54,7 @@ ThemeData buildMiCutTheme() {
       labelLarge: MiCutText.label16Semibold,
       labelMedium: MiCutText.label12Medium,
       labelSmall: MiCutText.label11Regular,
-    ),
+    ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: MiCutColors.textDefault,
@@ -61,7 +64,8 @@ ThemeData buildMiCutTheme() {
     dividerTheme:
         const DividerThemeData(color: MiCutColors.borderSubtle, space: 1),
     listTileTheme: ListTileThemeData(
-      titleTextStyle: MiCutText.body16Regular,
+      textColor: scheme.onSurface,
+      titleTextStyle: MiCutText.body16Regular.copyWith(color: scheme.onSurface),
       subtitleTextStyle:
           MiCutText.detail12Regular.copyWith(color: MiCutColors.textSubtle),
       iconColor: MiCutColors.iconDefault,
@@ -69,8 +73,10 @@ ThemeData buildMiCutTheme() {
     dialogTheme: DialogThemeData(
       backgroundColor: MiCutColors.bgDefault,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: MiCutText.heading20Semibold,
-      contentTextStyle: MiCutText.body14Regular,
+      titleTextStyle:
+          MiCutText.heading20Semibold.copyWith(color: scheme.onSurface),
+      contentTextStyle:
+          MiCutText.body14Regular.copyWith(color: scheme.onSurface),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Spacing.radius16),
       ),
@@ -89,7 +95,7 @@ ThemeData buildMiCutTheme() {
   );
 }
 
-/// Used by camera chrome and the collection, not confirmation/info footers.
+/// App dark mode, also used by camera chrome and the collection.
 ThemeData buildMiCutDarkTheme() {
   final light = buildMiCutTheme();
   const scheme = ColorScheme.dark(
@@ -98,6 +104,8 @@ ThemeData buildMiCutDarkTheme() {
     secondary: MiCutColors.secondary,
     onSecondary: MiCutColors.textInverse,
     surface: MiCutColors.bgInverse,
+    surfaceContainerHighest: MiCutColors.gray800,
+    onSurfaceVariant: MiCutColors.gray300,
     onSurface: MiCutColors.textInverse,
     error: MiCutColors.bgDangerDefault,
     onError: MiCutColors.onDanger,
@@ -115,8 +123,28 @@ ThemeData buildMiCutDarkTheme() {
       backgroundColor: MiCutColors.bgInverse,
       foregroundColor: MiCutColors.textInverse,
       titleTextStyle:
-          MiCutText.heading18Semibold.copyWith(color: MiCutColors.textInverse),
+          MiCutText.heading20Semibold.copyWith(color: MiCutColors.textInverse),
     ),
     iconTheme: const IconThemeData(color: MiCutColors.iconInverse),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+          foregroundColor: scheme.onSurface,
+          textStyle: MiCutText.label16Semibold),
+    ),
+    listTileTheme: light.listTileTheme.copyWith(
+      textColor: scheme.onSurface,
+      iconColor: scheme.onSurface,
+      titleTextStyle: MiCutText.body16Regular.copyWith(color: scheme.onSurface),
+      subtitleTextStyle:
+          MiCutText.detail12Regular.copyWith(color: scheme.onSurfaceVariant),
+    ),
+    dialogTheme: light.dialogTheme.copyWith(
+      backgroundColor: scheme.surfaceContainerHighest,
+      titleTextStyle:
+          MiCutText.heading20Semibold.copyWith(color: scheme.onSurface),
+      contentTextStyle:
+          MiCutText.body14Regular.copyWith(color: scheme.onSurface),
+    ),
+    dividerTheme: light.dividerTheme.copyWith(color: MiCutColors.borderBolder),
   );
 }

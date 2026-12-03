@@ -1,3 +1,4 @@
+import '../../core/services/photo_access.dart';
 import '../../core/widgets/micut_dialog.dart';
 import '../../core/widgets/micut_icon.dart';
 import '../../core/widgets/micut_back_button.dart';
@@ -17,19 +18,25 @@ import '../../core/widgets/photo_placeholder.dart';
 import '../../data/local/local_store.dart';
 
 /// Figma 10 사진 상세
-class PhotoDetailScreen extends ConsumerWidget {
+class PhotoDetailScreen extends ConsumerStatefulWidget {
   const PhotoDetailScreen({super.key, required this.id});
   final String id;
 
+  @override
+  ConsumerState<PhotoDetailScreen> createState() => _PhotoDetailScreenState();
+}
+
+class _PhotoDetailScreenState extends ConsumerState<PhotoDetailScreen> {
+  bool _saving = false;
   String _date(DateTime d) =>
       '${d.year}년 ${d.month.toString().padLeft(2, '0')}월 ${d.day.toString().padLeft(2, '0')}일';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final item = ref
         .watch(galleryProvider)
         .valueOrNull
-        ?.where((e) => e.id == id)
+        ?.where((e) => e.id == widget.id)
         .firstOrNull;
 
     if (item == null) {
@@ -42,30 +49,36 @@ class PhotoDetailScreen extends ConsumerWidget {
     }
 
     Future<void> save() async {
+      if (_saving) return;
+      setState(() => _saving = true);
       try {
         if (kIsWeb) {
           final bytes = await readPhotoBytes(item.path);
-          if (!context.mounted) return;
+          if (!context.mounted) {
+            return;
+          }
           await downloadPhoto(bytes, 'micut-${item.id}.jpg');
           if (context.mounted) {
             debugPrint('Photo action state changed.');
           }
           return;
         }
+        if (!context.mounted ||
+            !await ensurePhotoAccess(context) ||
+            !context.mounted) {
+          return;
+        }
         await Gal.putImage(item.path);
         await ref.read(localStoreProvider).markSaved(item.id);
         ref.invalidate(galleryProvider);
         if (context.mounted) {
-          debugPrint('Photo saved to album.');
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('사진첩에 저장했어요.')));
         }
-      } on GalException {
-        if (context.mounted) {
-          debugPrint('Photo action state changed.');
-        }
-      } catch (_) {
-        if (context.mounted) {
-          debugPrint('Photo action state changed.');
-        }
+      } catch (error) {
+        if (context.mounted) showPhotoSaveError(context, error);
+      } finally {
+        if (mounted) setState(() => _saving = false);
       }
     }
 
@@ -82,7 +95,9 @@ class PhotoDetailScreen extends ConsumerWidget {
             danger: true,
             onConfirm: () => Navigator.pop(ctx, true)),
       );
-      if (ok != true || !context.mounted) return;
+      if (ok != true || !context.mounted) {
+        return;
+      }
       try {
         await ref.read(localStoreProvider).delete([item.id]);
         ref.invalidate(galleryProvider);
@@ -109,7 +124,7 @@ class PhotoDetailScreen extends ConsumerWidget {
             ),
           ),
           Container(
-            color: MiCutColors.bgDefault,
+            color: Theme.of(context).colorScheme.surface,
             child: SafeArea(
               top: false,
               child: SizedBox(
@@ -126,7 +141,7 @@ class PhotoDetailScreen extends ConsumerWidget {
                         _Action(
                           icon: Icons.download_outlined,
                           label: '사진첩에 저장',
-                          onTap: save,
+                          onTap: _saving ? null : save,
                         ),
                         _Action(
                           icon: Icons.delete_outline,
@@ -156,8 +171,9 @@ class _Action extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        onTap == null ? MiCutColors.textHint : MiCutColors.textPrimary;
+    final color = onTap == null
+        ? MiCutColors.textHint
+        : Theme.of(context).colorScheme.onSurface;
     return Expanded(
       child: InkWell(
         onTap: onTap,

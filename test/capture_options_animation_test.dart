@@ -1,146 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:micut/core/theme/colors.dart';
-import 'package:micut/core/widgets/micut_icon.dart';
 import 'package:micut/features/capture/capture_option_picker.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-
-  testWidgets('ratio picker fades siblings before move and opens the menu',
+  testWidgets('options apply immediately without moving the fixed controls',
       (tester) async {
-    tester.view.physicalSize = const Size(320, 720);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
     final selected = <int>[];
     await tester.pumpWidget(_picker(selected));
-    final flashKey = const ValueKey('trigger-flash');
-    final ratioKey = const ValueKey('trigger-ratio');
-    final flashOpacity = find.ancestor(
-      of: find.byKey(flashKey),
-      matching: find.byType(Opacity),
-    );
-    final initialRatioCenter = tester.getCenter(find.byKey(ratioKey));
-
-    await tester.tap(find.byKey(ratioKey));
+    final trigger = find.byKey(const ValueKey('trigger-ratio'));
+    final position = tester.getCenter(trigger);
+    await tester.tap(trigger);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 90));
-    expect(tester.widget<Opacity>(flashOpacity.first).opacity, closeTo(0, .02));
-    expect(
-        tester.getCenter(find.byKey(const ValueKey('moving-camera-option'))).dy,
-        closeTo(initialRatioCenter.dy, 1));
-
-    await tester.pump(const Duration(milliseconds: 182));
-    final movedCenter =
-        tester.getCenter(find.byKey(const ValueKey('moving-camera-option')));
-    expect(movedCenter.dy, closeTo(320, 1));
-    expect(
-        tester
-            .widget<Opacity>(find
-                .ancestor(
-                  of: find.byKey(const ValueKey('option-ratio-1')),
-                  matching: find.byType(Opacity),
-                )
-                .first)
-            .opacity,
-        0);
-
-    await tester.pump(const Duration(milliseconds: 148));
-    expect(find.byKey(const ValueKey('option-ratio-1')), findsOneWidget);
-    final selectedIcon = tester.widget<MiCutIcon>(find.descendant(
-      of: find.byKey(const ValueKey('moving-camera-option')),
-      matching: find.byType(MiCutIcon),
-    ));
-    expect(selectedIcon.color, MiCutColors.cyan200);
-    final background = find.byKey(const ValueKey('capture-options-background'));
-    final bounds = tester.getRect(background);
-    expect(bounds.width, 40);
-    expect(bounds.height, 128);
-    expect(
-        (tester.widget<Container>(background).decoration as BoxDecoration)
-            .borderRadius,
-        BorderRadius.circular(20));
-    expect(bounds.center.dy, 360);
-    expect(bounds.center.dx, initialRatioCenter.dx);
-    expect(
-        (tester.widget<Container>(background).decoration as BoxDecoration)
-            .color,
-        const Color(0x99000000));
-    expect(find.text('1:1'), findsNothing);
-
+    expect(tester.getCenter(trigger), position);
     await tester.tap(find.byKey(const ValueKey('option-ratio-1')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 336));
-    expect(
-        tester.getCenter(find.byKey(const ValueKey('moving-camera-option'))).dy,
-        closeTo(initialRatioCenter.dy, 1));
-    expect(tester.widget<Opacity>(flashOpacity.first).opacity, closeTo(0, .02));
-    expect(selected, isEmpty);
-
-    await tester.pumpAndSettle();
     expect(selected, [1]);
-    expect(find.byKey(ratioKey), findsOneWidget);
-    expect(find.byKey(const ValueKey('moving-camera-option')), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets(
-      'outside tap and Escape reverse the rail before restoring triggers',
-      (tester) async {
-    tester.view.physicalSize = const Size(320, 720);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(_picker([]));
-
-    await tester.tap(find.byKey(const ValueKey('trigger-ratio')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('capture-options-dismiss')));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 336));
-    expect(find.byKey(const ValueKey('trigger-flash')), findsOneWidget);
-    final flashOpacity = find.ancestor(
-      of: find.byKey(const ValueKey('trigger-flash')),
-      matching: find.byType(Opacity),
-    );
     expect(
-        tester.widget<Opacity>(flashOpacity.first).opacity, closeTo(0, 1e-9));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('trigger-ratio')));
-    await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('trigger-flash')), findsOneWidget);
-    expect(find.byKey(const ValueKey('moving-camera-option')), findsNothing);
-    expect(tester.takeException(), isNull);
+        find.byKey(const ValueKey('capture-options-background')), findsNothing);
+    expect(tester.getCenter(trigger), position);
   });
 
-  testWidgets('system back and reduced motion close the active picker',
+  testWidgets('outside tap and back dismiss options without selecting',
       (tester) async {
-    tester.view.physicalSize = const Size(320, 720);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(_picker([]));
-
-    await tester.tap(find.byKey(const ValueKey('trigger-ratio')));
-    await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('moving-camera-option')), findsNothing);
-
-    await tester.pumpWidget(_picker([], disableAnimations: true));
-    await tester.tap(find.byKey(const ValueKey('trigger-ratio')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('option-ratio-1')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('capture-options-dismiss')));
+    final selected = <int>[];
+    await tester.pumpWidget(_picker(selected));
+    final trigger = find.byKey(const ValueKey('trigger-ratio'));
+    await tester.tap(trigger);
     await tester.pump();
-    expect(find.byKey(const ValueKey('moving-camera-option')), findsNothing);
-    expect(find.byKey(const ValueKey('trigger-flash')), findsOneWidget);
+    await tester.tapAt(const Offset(300, 300));
+    await tester.pump();
+    expect(
+        find.byKey(const ValueKey('capture-options-background')), findsNothing);
+    await tester.tap(trigger);
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(
+        find.byKey(const ValueKey('capture-options-background')), findsNothing);
+    expect(selected, isEmpty);
+  });
+
+  testWidgets('reduced motion and keyboard dismiss remain usable',
+      (tester) async {
+    final selected = <int>[];
+    await tester.pumpWidget(_picker(selected, disableAnimations: true));
+    await tester.tap(find.byKey(const ValueKey('trigger-ratio')));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(
+        find.byKey(const ValueKey('capture-options-background')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('trigger-timer')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('option-timer-3')));
+    expect(selected, [3]);
     expect(tester.takeException(), isNull);
   });
 }
@@ -181,7 +95,6 @@ Widget _picker(List<int> selected, {bool disableAnimations = false}) =>
             ),
             CaptureOptionGroup(
               id: 'ratio',
-              edgePadding: 4,
               tooltip: '사진 비율 4:3',
               selectedIndex: 0,
               enabled: true,

@@ -37,6 +37,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/legal/
     - assets/brand/
     - assets/samples/
     - assets/figma-export/

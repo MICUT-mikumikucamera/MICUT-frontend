@@ -111,7 +111,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                   icon: const MiCutIcon(Icons.edit_outlined),
                   color: inverse
                       ? MiCutColors.iconInverse
-                      : MiCutColors.iconDefault,
+                      : Theme.of(context).colorScheme.onSurface,
                   onPressed: null),
               IconButton(
                   tooltip: '공유',
@@ -122,7 +122,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                   icon: const MiCutIcon(Icons.ios_share),
                   color: inverse
                       ? MiCutColors.iconInverse
-                      : MiCutColors.iconDefault,
+                      : Theme.of(context).colorScheme.onSurface,
                   onPressed: currentPath == null || _sharing
                       ? null
                       : () => _share(currentPath, pose.name)),
@@ -156,7 +156,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
               .copyWith(
                   color: inverse
                       ? MiCutColors.textInverse
-                      : MiCutColors.textDefault));
+                      : Theme.of(context).colorScheme.onSurface));
     }
 
     if (widget.story) {
