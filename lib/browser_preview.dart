@@ -63,6 +63,15 @@ class BrowserPreviewStore extends LocalStore {
     _items.removeWhere((item) => selected.contains(item.id));
   }
 
+  /// 로그인 상태도 세션 동안만 들고 있다. 새로고침하면 다시 로그인한다.
+  Map<String, dynamic>? _authState;
+  @override
+  Future<Map<String, dynamic>?> loadAuthState() async => _authState;
+  @override
+  Future<void> saveAuthState(Map<String, dynamic> state) async {
+    _authState = Map.of(state);
+  }
+
   @override
   Future<String> loadCardMemo(String cardId) async => _memos[cardId] ?? '';
   @override

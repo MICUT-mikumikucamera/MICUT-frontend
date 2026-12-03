@@ -183,6 +183,7 @@ class Job {
     this.result,
     this.error,
     this.people,
+    this.retriesLeft = 0,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -197,6 +198,10 @@ class Job {
 
   /// [JobStatus.awaitingPerson] 일 때 AI가 찾은 사람들.
   final PeopleDetection? people;
+
+  /// 이 결과를 AI 가 남겨 둔 다른 후보(포즈)로 바꿀 수 있는 남은 횟수
+  /// (명세 v0.5 `retries_left`, 0~4). done 일 때만 1 이상이다.
+  final int retriesLeft;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -217,6 +222,7 @@ class Job {
         people: j['people'] == null
             ? null
             : PeopleDetection.fromJson(j['people'] as Map<String, dynamic>),
+        retriesLeft: j['retries_left'] as int? ?? 0,
         createdAt: DateTime.parse(j['created_at'] as String),
         updatedAt: DateTime.parse(j['updated_at'] as String),
       );
@@ -227,6 +233,7 @@ class Job {
     JobResult? result,
     JobError? error,
     PeopleDetection? people,
+    int? retriesLeft,
     bool clearResult = false,
     bool clearError = false,
     DateTime? updatedAt,
@@ -240,6 +247,7 @@ class Job {
         result: clearResult ? null : (result ?? this.result),
         error: clearError ? null : (error ?? this.error),
         people: people ?? this.people,
+        retriesLeft: retriesLeft ?? this.retriesLeft,
         createdAt: createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );

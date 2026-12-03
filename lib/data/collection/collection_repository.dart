@@ -17,18 +17,26 @@ class ApiCollectionRepository implements CollectionRepository {
   ApiCollectionRepository({
     required this.baseUrl,
     required this.deviceId,
+    this.authToken,
     http.Client? client,
   }) : _client = client ?? http.Client();
 
   final String baseUrl;
   final Future<String> Function() deviceId;
+
+  /// 로그인했으면 계정 컬렉션을 받는다.
+  final Future<String?> Function()? authToken;
   final http.Client _client;
 
   @override
   Future<CollectionSummary> fetch() async {
+    final token = await authToken?.call();
     final res = await _client.get(
       Uri.parse('$baseUrl/api/v1/collection'),
-      headers: {'X-Device-Id': await deviceId()},
+      headers: {
+        'X-Device-Id': await deviceId(),
+        if (token != null) 'Authorization': 'Bearer $token',
+      },
     );
     if (res.statusCode >= 400) {
       throw HttpException('${res.statusCode} ${res.request?.url}');

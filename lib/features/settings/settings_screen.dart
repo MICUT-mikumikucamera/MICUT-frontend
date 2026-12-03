@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/appearance.dart';
 import '../../core/theme/spacing.dart';
 import '../../core/theme/typography.dart';
+import '../../data/auth/providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -82,6 +83,17 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => context.push(Routes.photoPermission),
               trailing: const MiCutIcon(Icons.chevron_right),
             ),
+            // 실제 로그인 빌드에서만. 로그아웃하면 라우터가 로그인 화면으로 보낸다.
+            if (ref.watch(authEnabledProvider)) ...[
+              const Divider(indent: 8, endIndent: 8, height: 0),
+              ListTile(
+                titleTextStyle: MiCutText.label16Semibold,
+                minTileHeight: 64,
+                contentPadding: const EdgeInsets.only(left: 24, right: 17),
+                title: const Text('로그아웃'),
+                onTap: () => ref.read(authSessionProvider.notifier).signOut(),
+              ),
+            ],
           ],
         ),
       );

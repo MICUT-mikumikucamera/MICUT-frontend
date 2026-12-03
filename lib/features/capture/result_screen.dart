@@ -46,6 +46,12 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   bool _writtenToAlbum = false;
   bool _showSavedBubble = false;
 
+  /// 다른 후보(포즈)로 바꾸는 요청 중.
+  bool _swapping = false;
+
+  /// 포즈 바꾸기가 실패했을 때 잠깐 띄우는 안내.
+  String? _swapNotice;
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +70,12 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
             : repo.resolveImageUrl(job.result!.imageUrl);
         _loadFailed = job.result == null;
       });
+      // 포즈 바꾸기가 실패하면 서버는 이전 결과 그대로 done + error 를 준다.
+      if (job.status == JobStatus.done &&
+          job.result != null &&
+          job.error != null) {
+        _flashSwapNotice('다른 포즈로 바꾸지 못했어요');
+      }
       await _showNewCollection(job);
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
@@ -132,6 +144,43 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
     }
   }
 
+  void _flashSwapNotice(String text) {
+    setState(() => _swapNotice = text);
+    Future<void>.delayed(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _swapNotice = null);
+    });
+  }
+
+  /// 서버가 남겨 둔 다른 후보(포즈)로 결과를 바꾼다 (명세 v0.5 다시 뽑기).
+  /// 지금 사진은 되돌릴 수 없어서, 저장 전이면 먼저 묻는다.
+  Future<void> _swapPose() async {
+    if (_saving || _swapping) return;
+    if (!_saved && _imagePath != null) {
+      final ok = await showDialog<bool>(
+        context: context,
+        barrierColor: MiCutColors.modalDim,
+        useSafeArea: false,
+        builder: (ctx) => MiCutDialog(
+            title: '다른 포즈로 바꿀까요?',
+            message: '지금 사진은 저장하지 않으면 사라져요.',
+            confirmLabel: '바꾸기',
+            danger: true,
+            onConfirm: () => Navigator.pop(ctx, true)),
+      );
+      if (ok != true || !mounted) return;
+    }
+    setState(() => _swapping = true);
+    try {
+      await ref.read(jobRepositoryProvider).retry(widget.jobId);
+      // 처리 중 화면이 끝날 때까지 지켜보다가 새 결과 화면으로 보낸다.
+      if (mounted) context.pushReplacement(Routes.processingOf(widget.jobId));
+    } catch (_) {
+      if (mounted) _flashSwapNotice('다른 포즈로 바꾸지 못했어요');
+    } finally {
+      if (mounted) setState(() => _swapping = false);
+    }
+  }
+
   Future<void> _leave(String route) async {
     if (_saving) return;
     if (!_saved && _imagePath != null) {
@@ -171,8 +220,8 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
             : _imagePath == null
                 ? ''
                 : '생성 완료!',
-        onClose: _saving ? null : () => _leave(Routes.home),
-        actionNotice: _showSavedBubble ? '사진첩에 저장했어요' : null,
+        onClose: _saving || _swapping ? null : () => _leave(Routes.home),
+        actionNotice: _showSavedBubble ? '사진첩에 저장했어요' : _swapNotice,
         actions: _loadFailed
             ? MiCutButton(
                 label: '재시도',
@@ -182,19 +231,28 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                   _load();
                 })
             : Row(children: [
+                // 다른 후보가 남아 있으면 "다시 찍기" 자리에 포즈 바꾸기 (성진님 11/30).
+                // 다 쓰면 다시 찍기로 돌아간다. 다시 찍고 싶으면 왼쪽 위 X.
+                // TODO(디자인): 문구·모양 시안 오면 맞추기. 긴 문구는 버튼에서 두 줄이 돼서 짧게 둠.
                 Expanded(
-                    child: MiCutButton(
-                        label: '다시 찍기',
-                        type: MiCutButtonType.secondary,
-                        onPressed: _saving
-                            ? null
-                            : () => _leave(Routes.captureCamera))),
+                    child: (_job?.retriesLeft ?? 0) > 0
+                        ? MiCutButton(
+                            label: '포즈 바꾸기',
+                            type: MiCutButtonType.secondary,
+                            loading: _swapping,
+                            onPressed: _saving || _swapping ? null : _swapPose)
+                        : MiCutButton(
+                            label: '다시 찍기',
+                            type: MiCutButtonType.secondary,
+                            onPressed: _saving || _swapping
+                                ? null
+                                : () => _leave(Routes.captureCamera))),
                 const SizedBox(width: Spacing.md),
                 Expanded(
                     child: MiCutButton(
                         label: _saved ? '갤러리 보기' : '저장',
                         loading: _saving,
-                        onPressed: _saving || _imagePath == null
+                        onPressed: _saving || _swapping || _imagePath == null
                             ? null
                             : _saved
                                 ? () => context.go(Routes.gallery)
