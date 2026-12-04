@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../features/settings/legal_list_screen.dart';
 import '../features/settings/permission_screen.dart';
 import '../features/auth/legal_preview_screen.dart';
@@ -11,6 +13,7 @@ import '../core/widgets/micut_loading.dart';
 import '../core/widgets/micut_tab_bar.dart';
 import '../data/auth/api_auth_gateway.dart';
 import '../data/auth/providers.dart';
+import '../data/backend_warmup.dart';
 import '../features/capture/camera_screen.dart';
 import '../features/capture/capture_guide_screen.dart';
 import '../features/capture/confirm_screen.dart';
@@ -211,7 +214,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         parentNavigatorKey: _rootKey,
         path: Routes.captureCamera,
-        builder: (_, __) => const CameraScreen(),
+        builder: (_, __) => CameraScreen(
+          onPrepareUpload: () =>
+              unawaited(ref.read(backendWarmupProvider).warmUp()),
+        ),
       ),
       GoRoute(
         parentNavigatorKey: _rootKey,

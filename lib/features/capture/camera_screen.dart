@@ -36,9 +36,11 @@ class CameraScreen extends StatefulWidget {
   const CameraScreen(
       {super.key,
       this.cameraLoader = availableCameras,
-      this.controllerFactory = _makeController});
+      this.controllerFactory = _makeController,
+      this.onPrepareUpload});
   final Future<List<CameraDescription>> Function() cameraLoader;
   final CameraController Function(CameraDescription) controllerFactory;
+  final VoidCallback? onPrepareUpload;
 
   @override
   State<CameraScreen> createState() => _CameraScreenState();
@@ -66,6 +68,7 @@ class _CameraScreenState extends State<CameraScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.onPrepareUpload?.call();
     _openCamera();
   }
 
@@ -236,6 +239,7 @@ class _CameraScreenState extends State<CameraScreen>
     if (controller == null || _busy || _changing || _ratioChanging) return;
     final generation = _generation;
     final ratio = _ratio.value;
+    widget.onPrepareUpload?.call();
     setState(() => _busy = true);
     try {
       for (var seconds = _timerSec; seconds > 0; seconds--) {
@@ -264,10 +268,12 @@ class _CameraScreenState extends State<CameraScreen>
 
   Future<void> _pickFromAlbum() async {
     if (_busy) return;
+    widget.onPrepareUpload?.call();
     setState(() => _busy = true);
     try {
       final photo = await ImagePicker().pickImage(source: ImageSource.gallery);
       if (photo == null || !mounted) return;
+      widget.onPrepareUpload?.call();
       final draft = await compute(
           prepareCaptureRequest, (await photo.readAsBytes(), null));
       if (!mounted) return;

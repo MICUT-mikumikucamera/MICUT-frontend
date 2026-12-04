@@ -28,7 +28,11 @@ CaptureDraft prepareCapture(Uint8List bytes, double? aspectRatio) {
   final original = Uint8List.fromList(img.encodeJpg(source, quality: 95));
   return CaptureDraft(
     originalBytes: original,
-    previewBytes: applyCaptureCrop(original, crop),
+    // Reuse the decoded source; do not decode and recompress the upload JPEG.
+    // A full-frame preview can use those exact bytes without any extra work.
+    previewBytes: crop.width == source.width && crop.height == source.height
+        ? original
+        : _encodeCaptureCrop(source, crop),
     capture:
         CaptureInfo(w: source.width, h: source.height, rotation: 0, crop: crop),
   );
@@ -59,6 +63,10 @@ CropRegion centeredCrop(int sourceWidth, int sourceHeight, double aspectRatio) {
 Uint8List applyCaptureCrop(Uint8List bytes, CropRegion crop) {
   final source = img.decodeImage(bytes);
   if (source == null) throw const FormatException('Invalid photo');
+  return _encodeCaptureCrop(source, crop);
+}
+
+Uint8List _encodeCaptureCrop(img.Image source, CropRegion crop) {
   if (crop.x < 0 ||
       crop.y < 0 ||
       crop.width <= 0 ||
