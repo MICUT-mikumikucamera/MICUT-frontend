@@ -19,7 +19,10 @@ import 'job_repository.dart';
 /// 컬렉션에 기록되고 `result.new_card_ids` 가 채워진다 (명세 v0.3 §2).
 class ApiJobRepository extends JobRepository {
   ApiJobRepository(
-      {required this.baseUrl, this.deviceId, this.authToken, http.Client? client})
+      {required this.baseUrl,
+      this.deviceId,
+      this.authToken,
+      http.Client? client})
       : _client = client ?? http.Client();
 
   final String baseUrl;
@@ -50,26 +53,68 @@ class ApiJobRepository extends JobRepository {
 
   @override
   Future<Job> createJob(XFile photo, CaptureInfo capture) async {
+    final headers = await _headers();
+    final bytes = await photo.readAsBytes();
+    final crop = (capture.crop ??
+            CropRegion(x: 0, y: 0, width: capture.w, height: capture.h))
+        .toJson();
+    final isPng = bytes.length >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50;
+    final prepared = await _client.post(_u('/api/v1/jobs/uploads'),
+        headers: {...headers, 'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'capture': {
+            'w': capture.w,
+            'h': capture.h,
+            'rotation': capture.rotation,
+            'fx': capture.fx,
+            'crop': crop,
+          },
+          'extension': isPng ? '.png' : '.jpg',
+          'size': bytes.length,
+        }));
+    // Older/local backends still accept the original multipart contract.
+    if (prepared.statusCode != 404 && prepared.statusCode != 405) {
+      _checkUpload(prepared);
+      final receipt = _json(prepared);
+      if (receipt['supported'] == true) {
+        final uploaded = await _client.put(
+            Uri.parse(receipt['upload_url'] as String),
+            headers: {'Content-Type': isPng ? 'image/png' : 'image/jpeg'},
+            body: bytes);
+        // Do not forward app credentials to Storage or retry with a second job.
+        if (uploaded.statusCode >= 400) {
+          throw UploadException(JobError(
+              code: 'INTERNAL_ERROR',
+              message: '사진을 업로드하지 못했어요. 다시 시도해주세요.',
+              retryable: true));
+        }
+        final completed = await _client.post(
+            _u('/api/v1/jobs/uploads/complete'),
+            headers: {...headers, 'Content-Type': 'application/json'},
+            body: jsonEncode({'ticket': receipt['ticket']}));
+        _checkUpload(completed);
+        return Job.fromJson(_json(completed));
+      }
+    }
     final req = http.MultipartRequest('POST', _u('/api/v1/jobs'))
-      ..headers.addAll(await _headers())
-      ..files.add(http.MultipartFile.fromBytes(
-          'photo', await photo.readAsBytes(),
+      ..headers.addAll(headers)
+      ..files.add(http.MultipartFile.fromBytes('photo', bytes,
           filename: photo.name.isEmpty ? 'photo.jpg' : photo.name))
       ..fields['w'] = capture.w.toString()
       ..fields['h'] = capture.h.toString()
       ..fields['rotation'] = capture.rotation.toString()
-      ..fields['crop'] = jsonEncode((capture.crop ??
-              CropRegion(x: 0, y: 0, width: capture.w, height: capture.h))
-          .toJson());
+      ..fields['crop'] = jsonEncode(crop);
     if (capture.fx != null) req.fields['fx'] = capture.fx.toString();
     final res = await http.Response.fromStream(await _client.send(req));
-    final body = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-    if (res.statusCode >= 400) {
-      // 업로드 실패는 job 없이 {status: failed, error: {...}} 만 온다.
+    _checkUpload(res);
+    return Job.fromJson(_json(res));
+  }
+
+  void _checkUpload(http.Response response) {
+    if (response.statusCode >= 400) {
       throw UploadException(
-          JobError.fromJson(body['error'] as Map<String, dynamic>));
+          JobError.fromJson(_json(response)['error'] as Map<String, dynamic>));
     }
-    return Job.fromJson(body);
   }
 
   @override
