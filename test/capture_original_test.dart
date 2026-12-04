@@ -68,6 +68,9 @@ void main() {
   test('multipart sends full photo and explicit crop contract', () async {
     final draft = prepareCapture(sourceBytes(), 1);
     final client = MockClient((request) async {
+      if (request.url.path == '/api/v1/jobs/uploads') {
+        return http.Response('{}', 404);
+      }
       expect(request.url.path, '/api/v1/jobs');
       final body = latin1.decode(request.bodyBytes);
       for (final field in ['photo', 'w', 'h', 'rotation', 'crop']) {
