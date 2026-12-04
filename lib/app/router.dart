@@ -216,7 +216,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.captureCamera,
         builder: (_, __) => CameraScreen(
           onPrepareUpload: () =>
-              unawaited(ref.read(backendWarmupProvider).warmUp()),
+              unawaited(ref.read(backendWarmupProvider).prepareGpu()),
         ),
       ),
       GoRoute(
